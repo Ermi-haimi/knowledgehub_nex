@@ -1,0 +1,192 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -------------------- ENUMS --------------------
+
+enum Role {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+enum VoteType {
+  UPVOTE
+  DOWNVOTE
+}
+
+// -------------------- USER --------------------
+
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  name              String    @db.VarChar(100)
+  email             String    @unique @db.VarChar(255)
+  passwordHash      String
+  bio               String?   @db.Text
+  profileImage      String?
+  role              Role      @default(USER)
+  reputation        Int       @default(0)
+  isBlocked         Boolean   @default(false)
+  emailVerified     Boolean   @default(false)
+
+  verifyTokenHash   String?   @unique
+  verifyTokenExpires DateTime?
+
+  resetTokenHash    String?   @unique
+  resetTokenExpires DateTime?
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  questions         Question[]     @relation("QuestionAuthor")
+  answers           Answer[]       @relation("AnswerAuthor")
+  comments          Comment[]      @relation("CommentAuthor")
+  votes             Vote[]         @relation("VoteAuthor")
+  refreshTokens     RefreshToken[]
+
+  @@index([createdAt])
+}
+
+// -------------------- REFRESH TOKEN --------------------
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// -------------------- QUESTION --------------------
+
+model Question {
+  id               String   @id @default(uuid()) @db.Uuid
+  title            String   @db.VarChar(200)
+  description      String   @db.Text
+  authorId         String   @db.Uuid
+  acceptedAnswerId String?  @unique @db.Uuid
+  score            Int      @default(0)
+  viewCount        Int      @default(0)
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  author           User          @relation("QuestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  acceptedAnswer  Answer?       @relation("AcceptedAnswer", fields: [acceptedAnswerId], references: [id], onDelete: SetNull)
+  answers         Answer[]      @relation("QuestionAnswers")
+  tags            QuestionTag[]
+  comments        Comment[]
+  votes           Vote[]
+
+  @@index([authorId])
+  @@index([createdAt])
+  @@index([score])
+}
+
+// -------------------- ANSWER --------------------
+
+model Answer {
+  id         String   @id @default(uuid()) @db.Uuid
+  content    String   @db.Text
+  authorId   String   @db.Uuid
+  questionId String   @db.Uuid
+  score      Int      @default(0)
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  author     User      @relation("AnswerAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  question   Question  @relation("QuestionAnswers", fields: [questionId], references: [id], onDelete: Cascade)
+
+  acceptedOn Question? @relation("AcceptedAnswer")
+
+  comments   Comment[]
+  votes      Vote[]
+
+  @@index([authorId])
+  @@index([questionId])
+  @@index([score])
+}
+
+// -------------------- TAG --------------------
+
+model Tag {
+  id        String         @id @default(uuid()) @db.Uuid
+  name      String         @unique @db.VarChar(50)
+  slug      String         @unique @db.VarChar(60)
+
+  questions QuestionTag[]
+
+  createdAt DateTime       @default(now())
+}
+
+// -------------------- QUESTION-TAG RELATION --------------------
+
+model QuestionTag {
+  questionId String   @db.Uuid
+  tagId      String   @db.Uuid
+
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, tagId])
+  @@index([tagId])
+}
+
+// -------------------- COMMENT --------------------
+
+model Comment {
+  id         String   @id @default(uuid()) @db.Uuid
+  content    String   @db.Text
+  authorId   String   @db.Uuid
+  questionId String?  @db.Uuid
+  answerId   String?  @db.Uuid
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  author     User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  question   Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer     Answer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@index([authorId])
+  @@index([questionId])
+  @@index([answerId])
+}
+
+// -------------------- VOTE --------------------
+
+model Vote {
+  id         String   @id @default(uuid()) @db.Uuid
+  type       VoteType
+  userId     String   @db.Uuid
+  questionId String?  @db.Uuid
+  answerId   String?  @db.Uuid
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user       User      @relation("VoteAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  question   Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer     Answer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@unique([userId, answerId])
+
+  @@index([questionId])
+  @@index([answerId])
+  @@index([userId])
+}
