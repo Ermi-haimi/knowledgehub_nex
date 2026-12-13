@@ -1,0 +1,21 @@
+{
+  "name": "knowledgehub_nex",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ermi-haimi/knowledgehub_nex.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Ermi-haimi/knowledgehub_nex/issues"
+  },
+  "homepage": "https://github.com/Ermi-haimi/knowledgehub_nex#readme"
+}
